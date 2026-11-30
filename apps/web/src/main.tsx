@@ -223,7 +223,7 @@ function App() {
                   key={`${result.asked.question}|${result.asked.plannedAt}`}
                   answer={result.answer}
                   asked={result.asked}
-                  catalog={catalog}
+                  data={data!}
                 />
               ) : (
                 <div className="max-w-2xl">

@@ -4,6 +4,7 @@
  */
 import { type Place, placeKey, placeName, samePlace } from "./places.js";
 import type { Plan, QuestionType } from "./plan.js";
+import type { ShopQuery } from "./shops.js";
 import type { CatalogItem, DataSource, ItemData, Point, Series } from "./types.js";
 import {
   capitalize,
@@ -27,11 +28,13 @@ export type Chart =
       kind: "line";
       months: string[];
       series: { label: string; values: (number | null)[]; main: boolean }[];
+      /** The months whose points open their shop list: the ones with shop-by-shop prices. */
+      drill?: { item: number; place: Place; months: string[] };
     }
   | {
       kind: "bars";
       format: "money" | "percent";
-      bars: { label: string; value: number; main: boolean; note?: string }[];
+      bars: { label: string; value: number; main: boolean; note?: string; drill?: ShopQuery }[];
       reference?: { label: string; value: number };
     }
   | {
@@ -40,6 +43,8 @@ export type Chart =
       dots: { price: number; listed: boolean; unusual: boolean }[];
       typical: number;
       fence: [number, number] | null;
+      /** The shops the dots come from; a price range narrows it. */
+      drill?: ShopQuery;
     };
 
 export interface Table {
@@ -75,6 +80,8 @@ export interface Answer {
   basis: string;
   /** The answer's key numbers, for evals and tests. */
   facts: Record<string, number | string | null>;
+  /** The shops behind the main figure, when there is one list of them. */
+  shops?: ShopQuery & { count: number };
 }
 
 /** Fewer shops than this and an answer says to treat it as a rough guide. */
@@ -194,6 +201,11 @@ function changeWords(from: number, to: number): string {
   const f = (to - from) / from;
   if (Math.abs(f) < 0.01) return "about the same";
   return `${f > 0 ? "up" : "down"} ${percent(f)}`;
+}
+
+/** The months among `months` that have shop-by-shop prices. */
+function drillMonths(ctx: Ctx, months: string[]): string[] {
+  return months.filter((m) => ctx.data.catalog.shopMonths.includes(m));
 }
 
 function lineMonths(ctx: Ctx, from: string): { months: string[]; start: number } {
@@ -413,10 +425,18 @@ async function price(ctx: Ctx): Promise<Answer> {
     headline: `${itemName(item)} costs about ${money(typical)} in ${where} (${monthName(at.month)}).`,
     details,
     warnings,
-    chart: { kind: "line", months, series: lines },
+    chart: {
+      kind: "line",
+      months,
+      series: lines,
+      drill: { item: item.code, place, months: drillMonths(ctx, months) },
+    },
     table: null,
     basis: basisLine(ctx, shops, place, at.month),
     facts,
+    ...(drillMonths(ctx, [at.month]).length
+      ? { shops: { item: item.code, place, shopType: null, month: at.month, count: shops } }
+      : {}),
   };
 }
 
@@ -475,10 +495,12 @@ async function priceAtShopType(ctx: Ctx): Promise<Answer> {
       })),
       typical: round2(typical),
       fence: d.fence[month] ?? null,
+      drill: { item: item.code, place, shopType: null, month },
     },
     table: null,
     basis: basisLine(ctx, rows.length, place, month, typeEn.toLowerCase()),
     facts,
+    shops: { item: item.code, place, shopType: plan.shopType, month, count: rows.length },
   };
 }
 
@@ -575,7 +597,12 @@ async function trend(ctx: Ctx): Promise<Answer> {
     headline,
     details,
     warnings,
-    chart: { kind: "line", months, series: lines },
+    chart: {
+      kind: "line",
+      months,
+      series: lines,
+      ...(only ? { drill: { item: only.code, place, months: drillMonths(ctx, months) } } : {}),
+    },
     table: null,
     basis: `From PriceCatcher, the government's price survey: the typical (median) shop price in ${where} each month, ${monthName(months[0]!)} to ${monthName(ctx.latest)} (prices up to ${dayName(ctx.data.catalog.latestDay)}).`,
     facts,
@@ -655,6 +682,7 @@ async function shops(ctx: Ctx): Promise<Answer> {
       dots: rows.map((r) => ({ price: r.price, listed: listed.includes(r), unusual: r.unusual })),
       typical: round2(typical),
       fence: fence ?? null,
+      drill: { item: item.code, place, shopType: plan.shopType, month },
     },
     table: {
       columns: [
@@ -672,6 +700,7 @@ async function shops(ctx: Ctx): Promise<Answer> {
     },
     basis: basisLine(ctx, rows.length, place, month, typeEn ? typeEn.toLowerCase() : "shop"),
     facts,
+    shops: { item: item.code, place, shopType: plan.shopType, month, count: rows.length },
   };
 }
 
@@ -796,6 +825,9 @@ async function places(ctx: Ctx): Promise<Answer> {
         value: x.point[0],
         main: highlight.some((h) => samePlace(h, x.place)),
         note: count(x.point[1], "shop"),
+        ...(drillMonths(ctx, [month]).length
+          ? { drill: { item: item.code, place: x.place, shopType: null, month } }
+          : {}),
       })),
       ...(nat ? { reference: { label: "Malaysia", value: nat[0] } } : {}),
     },
@@ -871,11 +903,13 @@ async function shopTypes(ctx: Ctx): Promise<Answer> {
         value: round2(t.typical),
         main: false,
         note: count(t.shops, "shop"),
+        drill: { item: item.code, place, shopType: t.type, month },
       })),
     },
     table: null,
     basis: basisLine(ctx, rows.length, place, month),
     facts,
+    shops: { item: item.code, place, shopType: null, month, count: rows.length },
   };
 }
 

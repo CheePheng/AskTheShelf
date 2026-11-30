@@ -3,7 +3,7 @@
  * and kinds of shop (diverging bars for changes), and a histogram of shop prices. Each has a
  * hover and keyboard readout, and a table view with the same numbers.
  */
-import { type Chart, money, monthName, shortMonth } from "@shelf/core";
+import { type Chart, money, monthName, type ShopQuery, shortMonth } from "@shelf/core";
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 
 /** Three series at most: validated for colour-blind readers in every pairing. */
@@ -61,9 +61,18 @@ function TableToggle({ children, label }: { children: ReactNode; label: string }
 
 // ---- line ----
 
-export function LineChart({ chart }: { chart: Extract<Chart, { kind: "line" }> }) {
+export function LineChart({
+  chart,
+  onDrill,
+}: {
+  chart: Extract<Chart, { kind: "line" }>;
+  /** Opens the shops for a month that has them. */
+  onDrill?: (month: string) => void;
+}) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const drillable = (i: number | null) =>
+    !!onDrill && i !== null && (chart.drill?.months.includes(chart.months[i] ?? "") ?? false);
   const titleId = useId();
   const { months, series } = chart;
   const multi = series.filter((s) => s.main).length > 1;
@@ -170,6 +179,10 @@ export function LineChart({ chart }: { chart: Extract<Chart, { kind: "line" }> }
             const d = e.key === "ArrowRight" ? 1 : -1;
             setHover((h) => Math.max(0, Math.min(months.length - 1, (h ?? months.length - 1) + d)));
           } else if (e.key === "Escape") setHover(null);
+          else if (e.key === "Enter") {
+            const i = hover ?? months.length - 1;
+            if (drillable(i)) onDrill?.(months[i]!);
+          }
         }}
         onBlur={() => setHover(null)}
       >
@@ -181,6 +194,10 @@ export function LineChart({ chart }: { chart: Extract<Chart, { kind: "line" }> }
             aria-hidden="true"
             onPointerMove={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}
             onPointerLeave={() => setHover(null)}
+            onClick={() => {
+              if (drillable(hover)) onDrill?.(months[hover!]!);
+            }}
+            style={{ cursor: drillable(hover) ? "pointer" : undefined }}
           >
             {ticks.map((t) => (
               <g key={t}>
@@ -306,6 +323,9 @@ export function LineChart({ chart }: { chart: Extract<Chart, { kind: "line" }> }
                 </div>
               );
             })}
+            {drillable(hover) && (
+              <div className="mt-1 text-xs text-ink-2">Click to see the shops.</div>
+            )}
           </div>
         )}
       </div>
@@ -344,7 +364,13 @@ export function LineChart({ chart }: { chart: Extract<Chart, { kind: "line" }> }
 
 // ---- bars ----
 
-export function BarChart({ chart }: { chart: Extract<Chart, { kind: "bars" }> }) {
+export function BarChart({
+  chart,
+  onDrill,
+}: {
+  chart: Extract<Chart, { kind: "bars" }>;
+  onDrill?: (query: ShopQuery) => void;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const { bars, format, reference } = chart;
   const percent = format === "percent";
@@ -404,15 +430,13 @@ export function BarChart({ chart }: { chart: Extract<Chart, { kind: "bars" }> })
             const a = pos(Math.min(0, b.value));
             const w = Math.abs(pos(b.value) - zero);
             const neg = b.value < 0;
-            return (
-              <li
-                key={b.label}
-                className="relative grid grid-cols-[min(40%,11rem)_1fr_5.5rem] items-center gap-x-0 py-[5px] text-sm outline-none max-sm:grid-cols-[38%_1fr_5rem]"
-                onPointerEnter={() => setActive(i)}
-                onPointerLeave={() => setActive(null)}
-              >
+            const drill = onDrill && b.drill ? b.drill : null;
+            const grid =
+              "grid w-full grid-cols-[min(40%,11rem)_1fr_5.5rem] items-center gap-x-0 py-[5px] text-left text-sm max-sm:grid-cols-[38%_1fr_5rem]";
+            const cells = (
+              <>
                 <span
-                  className={`truncate pr-3 ${b.main ? "font-semibold text-ink" : "text-ink-2"}`}
+                  className={`truncate pr-3 ${b.main ? "font-semibold text-ink" : "text-ink-2"} ${drill ? "underline decoration-line decoration-dotted underline-offset-4" : ""}`}
                   title={b.label}
                 >
                   {b.label}
@@ -438,11 +462,35 @@ export function BarChart({ chart }: { chart: Extract<Chart, { kind: "bars" }> })
                 <span className={`nums pl-3 text-right ${b.main ? "font-semibold" : ""}`}>
                   {fmt(b.value)}
                 </span>
+              </>
+            );
+            return (
+              <li
+                key={b.label}
+                className="relative"
+                onPointerEnter={() => setActive(i)}
+                onPointerLeave={() => setActive(null)}
+              >
+                {drill ? (
+                  <button
+                    type="button"
+                    className={`${grid} cursor-pointer rounded-sm hover:bg-[#e4e9e2]`}
+                    onClick={() => onDrill?.(drill)}
+                    onFocus={() => setActive(i)}
+                    onBlur={() => setActive(null)}
+                    aria-label={`${b.label}: ${fmt(b.value)}${b.note ? `, ${b.note}` : ""}. See the shops.`}
+                  >
+                    {cells}
+                  </button>
+                ) : (
+                  <div className={grid}>{cells}</div>
+                )}
                 {active === i && b.note && (
                   <span className="tooltip absolute top-full right-0 z-10 rounded-md bg-surface px-2.5 py-1.5 text-xs ring-1 ring-line">
                     <span className="nums font-semibold">{fmt(b.value)}</span>{" "}
                     <span className="text-ink-2">
                       {b.label}, {b.note}
+                      {drill ? ". Click to see them." : ""}
                     </span>
                   </span>
                 )}
@@ -484,11 +532,14 @@ export function BarChart({ chart }: { chart: Extract<Chart, { kind: "bars" }> })
 export function PriceSpread({
   chart,
   listedLabel,
+  onDrill,
 }: {
   chart: Extract<Chart, { kind: "dots" }>;
   listedLabel: string;
+  onDrill?: (query: ShopQuery) => void;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
+  const drill = onDrill && chart.drill ? chart.drill : null;
   const [active, setActive] = useState<number | null>(null);
   const usual = chart.dots.filter((d) => !d.unusual);
   const unusual = chart.dots.length - usual.length;
@@ -540,8 +591,8 @@ export function PriceSpread({
             className="chart block"
             width={width}
             height={height}
-            role="img"
-            aria-label={`Shop prices, from ${money(lo)} to ${money(hi)}`}
+            role={drill ? "group" : "img"}
+            aria-label={`Shop prices, from ${money(lo)} to ${money(hi)}${drill ? ". Each bar opens its shops." : ""}`}
           >
             {counts.map((c, i) => {
               const total = c.listed + c.other;
@@ -551,12 +602,38 @@ export function PriceSpread({
               const base = m.top + ih;
               const hl = h(c.listed);
               const ho = h(c.other);
+              const open = () =>
+                drill &&
+                onDrill?.({
+                  ...drill,
+                  priceFrom: Math.round(c.from * 100) / 100,
+                  priceTo: Math.round((c.from + size) * 100) / 100,
+                });
               return (
                 <g
                   key={c.from}
                   onPointerEnter={() => setActive(i)}
                   onPointerLeave={() => setActive(null)}
-                  style={{ filter: active === i ? "brightness(1.1)" : undefined }}
+                  style={{
+                    filter: active === i ? "brightness(1.1)" : undefined,
+                    cursor: drill ? "pointer" : undefined,
+                  }}
+                  {...(drill
+                    ? {
+                        role: "button",
+                        tabIndex: 0,
+                        "aria-label": `${total} ${total === 1 ? "shop" : "shops"} priced ${money(c.from)} to ${money(c.from + size - 0.01)}. See them.`,
+                        onClick: open,
+                        onFocus: () => setActive(i),
+                        onBlur: () => setActive(null),
+                        onKeyDown: (e: React.KeyboardEvent) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            open();
+                          }
+                        },
+                      }
+                    : {})}
                 >
                   <rect x={m.left + i * bw} y={m.top} width={bw} height={ih} fill="transparent" />
                   {c.listed > 0 && (
@@ -633,6 +710,7 @@ export function PriceSpread({
             <div className="nums text-ink-2">
               {money(counts[active]!.from)} to {money(counts[active]!.from + size - 0.01)}
               {counts[active]!.listed ? `, ${counts[active]!.listed} listed` : ""}
+              {drill ? ". Click to see them." : ""}
             </div>
           </div>
         )}

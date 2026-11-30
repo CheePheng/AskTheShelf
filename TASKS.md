@@ -95,6 +95,13 @@ alternative, the same model writing SQL over the raw tables, on the same questio
    Live checks: status, headers (CSP frame-ancestors for the portfolio), a live question (flour
    in Ipoh, 16.5 neurons, 1.7 s), smoke test at 1440 and 390, loads inside the portfolio viewer.
 
+9. Shop lists (2026-11-30, local, not deployed yet): every figure with shops behind it opens the
+   list of those shops, from the files the answer already loaded, so it costs no neurons. State
+   and district bars, kind-of-shop bars, price-spread bars (narrowed to that price range), the
+   line chart's last two months, and a "See all N shops" button under the label. Filter, sort,
+   CSV download; unusual prices marked. `listShops` in packages/core; smoke test checks that each
+   list's length matches the count it was opened from (Johor bar: 175 shops, 175 listed).
+
 ## Next
 
 - The data stops at 2026-11-27. To refresh: `npm run data -- all`, rebuild, deploy; the plan

@@ -49,6 +49,60 @@ for (const [name, width, height] of [
   if (!(await answer.getByText("The SQL this plan stands for").isVisible())) {
     fail(`${name}: no SQL in the technical details`);
   }
+  // The shops behind a figure: the list's length matches the count it was opened from.
+  const dialog = page.locator("dialog[open]");
+  const rowsInDialog = async () => {
+    await dialog.locator("tbody tr").first().waitFor();
+    return dialog.locator("tbody tr").count();
+  };
+  const exampleButton = (text) => examples.filter({ hasText: text });
+  await exampleButton("Eggs in JB").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('section[aria-label="Answer"]')?.getAttribute("aria-busy") === "false",
+  );
+  const seeAll = answer.getByRole("button", { name: /^See all [\d,]+ shops/ });
+  const wanted = Number(((await seeAll.textContent()) ?? "").replace(/\D/g, ""));
+  await seeAll.click();
+  const listed = await rowsInDialog();
+  if (listed !== wanted) fail(`${name}: "See all ${wanted} shops" listed ${listed}`);
+  else console.log(`${name}  See all shops: ${listed} listed`);
+  await page.keyboard.press("Escape");
+  if ((await page.locator("dialog[open]").count()) !== 0)
+    fail(`${name}: Esc didn't close the shop list`);
+
+  await exampleButton("Chicken, state by state").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('section[aria-label="Answer"]')?.getAttribute("aria-busy") === "false",
+  );
+  const johor = answer.getByRole("button", { name: /^Johor: RM/ });
+  const johorShops = Number(
+    /(\d[\d,]*) shops?/
+      .exec((await johor.getAttribute("aria-label")) ?? "")?.[1]
+      ?.replace(/,/g, ""),
+  );
+  await johor.click();
+  const johorListed = await rowsInDialog();
+  if (johorListed !== johorShops)
+    fail(`${name}: the Johor bar says ${johorShops} shops, the list has ${johorListed}`);
+  else console.log(`${name}  Johor bar: ${johorListed} shops listed`);
+  await dialog.getByRole("button", { name: "Close the shop list" }).click();
+
+  await exampleButton("Cheapest chicken in Shah Alam").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector('section[aria-label="Answer"]')?.getAttribute("aria-busy") === "false",
+  );
+  const bin = answer.locator("svg [role=button]").first();
+  const binShops = Number(/^(\d+) shops?/.exec((await bin.getAttribute("aria-label")) ?? "")?.[1]);
+  await bin.click();
+  const binListed = await rowsInDialog();
+  if (binListed !== binShops)
+    fail(`${name}: a price bar says ${binShops} shops, the list has ${binListed}`);
+  else console.log(`${name}  price bar: ${binListed} shops listed`);
+  await page.keyboard.press("Escape");
+
   if (apiCalls > 0) fail(`${name}: examples called the model ${apiCalls} times`);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

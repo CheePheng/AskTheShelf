@@ -5,6 +5,7 @@ import {
   execute,
   findPlaces,
   ItemIndex,
+  listShops,
   normalize,
   type Plan,
   placeName,
@@ -12,6 +13,7 @@ import {
   planSql,
   resolveDistrict,
   resolveState,
+  shopsCsv,
   stem,
   titleCase,
 } from "../src/index.js";
@@ -437,5 +439,65 @@ describe("planSql", () => {
     expect(changes).toContain("item_category = 'SAYUR-SAYURAN'");
     expect(changes).toContain("a.shops >= 20");
     expect(planSql(plan({ type: "not_covered" }), catalog)).toBeNull();
+  });
+});
+
+describe("shop lists", () => {
+  it("lists the shops behind a figure, and add up to its count", async () => {
+    const data = fixtureSource();
+    const a = await execute(plan({ type: "places", items: [1110] }), data);
+    const bar =
+      a.chart?.kind === "bars" ? a.chart.bars.find((b) => b.label === "Johor") : undefined;
+    expect(bar?.drill).toEqual({
+      item: 1110,
+      place: { state: "Johor", district: null },
+      shopType: null,
+      month: "2026-11",
+    });
+    const list = await listShops(data, bar!.drill!);
+    expect(list.shops.map((s) => s.code)).toEqual([104, 101, 103, 102]);
+    expect(list.shops.length).toBe(4);
+    expect(list.where).toBe("Johor");
+    expect(list.shops[0]).toMatchObject({
+      name: "Kedai Muar",
+      type: "Grocery shop",
+      unusual: true,
+    });
+    expect(list.typical).toBe(13.05);
+  });
+
+  it("narrows by kind of shop and by a price range", async () => {
+    const data = fixtureSource();
+    const q = { item: 1110, place: { state: null, district: null }, month: "2026-11" };
+    const wet = await listShops(data, { ...q, shopType: "Pasar Basah" });
+    expect(wet.shops.map((s) => s.code)).toEqual([101, 201, 501]);
+    expect(wet.shopType).toBe("Wet market");
+    const band = await listShops(data, { ...q, shopType: null, priceFrom: 13, priceTo: 14 });
+    expect(band.shops.map((s) => s.price)).toEqual([13.2, 13.4, 13.5, 13.6]);
+  });
+
+  it("offers the shops only for months that have them", async () => {
+    const data = fixtureSource();
+    const a = await execute(
+      plan({ type: "price", items: [1110], state: "Johor", district: "Johor Bahru" }),
+      data,
+    );
+    expect(a.shops).toMatchObject({ month: "2026-11", count: 3 });
+    expect(a.chart?.kind === "line" && a.chart.drill?.months).toEqual(["2026-10", "2026-11"]);
+    const list = await listShops(data, a.shops!);
+    expect(list.shops).toHaveLength(3);
+  });
+
+  it("writes CSV for spreadsheets", async () => {
+    const list = await listShops(fixtureSource(), {
+      item: 1110,
+      place: { state: "Selangor", district: null },
+      shopType: null,
+      month: "2026-11",
+    });
+    expect(shopsCsv(list).split(/\r?\n/)).toEqual([
+      "Shop,Address,District,State,Type,Price (RM),Unusual",
+      'Tesco Seksyen 13,"No. 3, Jalan Aerobik",Petaling,Selangor,Hypermarket,13.40,',
+    ]);
   });
 });

@@ -1,6 +1,7 @@
 import {
   type Answer,
   type Catalog,
+  type DataSource,
   type Label,
   money,
   monthName,
@@ -9,13 +10,16 @@ import {
   placeName,
   planJson,
   planSql,
+  type ShopQuery,
   samePlace,
   titleCase,
 } from "@shelf/core";
+import { useState } from "react";
 import type { AskResponse } from "./api-types.js";
 import { BarChart, LineChart, PriceSpread, signedPercent } from "./charts.js";
 import { buildContextFor } from "./context.js";
 import { describePlan } from "./describe.js";
+import { ShopsDialog } from "./ShopsDialog.js";
 
 /** Text with item names marked **like this**, set in bold. */
 export function Rich({ text }: { text: string }) {
@@ -123,14 +127,28 @@ function ShopTable({ table }: { table: NonNullable<Answer["table"]> }) {
   );
 }
 
-function ChartFor({ answer }: { answer: Answer }) {
+function ChartFor({ answer, onDrill }: { answer: Answer; onDrill: (query: ShopQuery) => void }) {
   const c = answer.chart;
   if (!c) return null;
-  if (c.kind === "line") return <LineChart chart={c} />;
-  if (c.kind === "bars") return <BarChart chart={c} />;
+  if (c.kind === "line") {
+    const drill = c.drill;
+    return (
+      <LineChart
+        chart={c}
+        {...(drill
+          ? {
+              onDrill: (month: string) =>
+                onDrill({ item: drill.item, place: drill.place, shopType: null, month }),
+            }
+          : {})}
+      />
+    );
+  }
+  if (c.kind === "bars") return <BarChart chart={c} onDrill={onDrill} />;
   return (
     <PriceSpread
       chart={c}
+      onDrill={onDrill}
       listedLabel={
         answer.type === "price"
           ? "This kind of shop"
@@ -143,13 +161,19 @@ function ChartFor({ answer }: { answer: Answer }) {
 export function AnswerView({
   answer,
   asked,
-  catalog,
+  data,
 }: {
   answer: Answer;
   asked: AskResponse;
-  catalog: Catalog;
+  data: DataSource;
 }) {
+  const catalog = data.catalog;
+  const [drill, setDrill] = useState<ShopQuery | null>(null);
   const wide = !!answer.chart || !!answer.table;
+  const shops = answer.shops;
+  const shopKind = shops?.shopType
+    ? `${(catalog.shopTypes.find((t) => t.ms === shops.shopType)?.en ?? "shop").toLowerCase()}s`
+    : "shops";
   // A town filed under a bigger district: say that the answer covers the whole district.
   const towns = asked.plan
     ? buildContextFor(asked.question, catalog).places.filter((m) => {
@@ -167,6 +191,21 @@ export function AnswerView({
     <article className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className={wide ? "" : "lg:col-span-2 lg:max-w-2xl"}>
         {answer.label && <ShelfLabel label={answer.label} />}
+        {shops && shops.count > 0 && (
+          <button
+            type="button"
+            onClick={() => setDrill(shops)}
+            className="mt-3 inline-flex items-center gap-2 rounded-md border border-[#b9c2ba] bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:border-shelf"
+          >
+            See{" "}
+            {shops.count === 1
+              ? "the shop"
+              : `all ${shops.count.toLocaleString("en-MY")} ${shopKind}`}
+            <span aria-hidden="true" className="text-ink-2">
+              ›
+            </span>
+          </button>
+        )}
         <h2 className="rich mt-6 mb-0 text-[1.35rem] leading-snug font-normal text-pretty">
           <Rich text={answer.headline} />
         </h2>
@@ -203,13 +242,14 @@ export function AnswerView({
       </div>
       {wide && (
         <div className="min-w-0">
-          <ChartFor answer={answer} />
+          <ChartFor answer={answer} onDrill={setDrill} />
           {answer.table && <ShopTable table={answer.table} />}
         </div>
       )}
       <div className="lg:col-span-2">
         <Worked asked={asked} plan={asked.plan} catalog={catalog} />
       </div>
+      <ShopsDialog data={data} query={drill} onClose={() => setDrill(null)} />
     </article>
   );
 }

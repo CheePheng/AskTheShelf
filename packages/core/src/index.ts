@@ -2,6 +2,7 @@ export * from "./execute.js";
 export * from "./places.js";
 export * from "./plan.js";
 export * from "./search.js";
+export * from "./shops.js";
 export * from "./source.js";
 export * from "./sql.js";
 export * from "./text.js";
