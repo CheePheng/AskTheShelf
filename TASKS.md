@@ -86,6 +86,18 @@ alternative, the same model writing SQL over the raw tables, on the same questio
    Known misses: "how did X's price move" read as "which items changed" (3), "which district"
    read as cheapest shops (1), standard chicken chosen for Kota Kinabalu where only "super" is
    sold (1). Any prompt change needs a new full run before its figures are published.
-7. README, CI written; CI not run on GitHub yet.
-8. Ask the user: commit, deploy (and set RECORDER_KEY), GitHub repo, then the portfolio AI tab
-   and a CV line.
+7. README and CI. **Done**; the first CI run failed on Biome formatting of the scorer's JSON, so
+   machine-written eval results and recordings are left out of the formatter (3e42dfc).
+8. **Published 2026-11-30** with the user's OK ("Publish it all"): deployed to
+   https://ask-the-shelf.doctorwilddoctorwild.workers.dev (version 7a35d3c2; no secrets set, so
+   `/api/sql` is closed), pushed to the public repo github.com/CheePheng/AskTheShelf (the user
+   created it), added to the portfolio's AI showcase and first in the CV's Personal Projects.
+   Live checks: status, headers (CSP frame-ancestors for the portfolio), a live question (flour
+   in Ipoh, 16.5 neurons, 1.7 s), smoke test at 1440 and 390, loads inside the portfolio viewer.
+
+## Next
+
+- The data stops at 2026-11-27. To refresh: `npm run data -- all`, rebuild, deploy; the plan
+  cache key includes the data month, and the evals were scored on the 27 November data.
+- Improving the prompt (trend vs changes, "which district") needs a new full eval run before
+  the page's figures change.
