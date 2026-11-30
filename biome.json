@@ -14,6 +14,10 @@
       "!**/worker-configuration.d.ts",
       "!pipeline",
       "!data",
+      "!evals/runs",
+      "!evals/results.json",
+      "!evals/summary.json",
+      "!apps/web/src/recorded.json",
       "!**/*.md"
     ]
   },
