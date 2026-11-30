@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.wrangler/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+test-results/
+playwright-report/
+*.local.md
+pipeline/.cache/
+apps/web/public/data/
+
+# Built by the pipeline (npm run data); not committed.
+/data/

@@ -1,0 +1,203 @@
+{
+  "recordedAt": "2026-11-30T04:27:41.409Z",
+  "plans": {
+    "How much are eggs in JB?": {
+      "plan": {
+        "type": "price",
+        "items": [1110],
+        "place": {
+          "state": "Johor",
+          "district": "Johor Bahru"
+        },
+        "places": [],
+        "shopType": null,
+        "from": null,
+        "direction": "up",
+        "category": null
+      },
+      "fixes": [],
+      "errors": [],
+      "model": {
+        "key": "gemma-4",
+        "id": "@cf/google/gemma-4-26b-a4b-it",
+        "label": "Gemma 4 26B"
+      },
+      "promptVersion": "2026-11-28.4",
+      "plannedAt": "2026-11-30T04:27:32.637Z",
+      "attempts": 1,
+      "neurons": 16.855,
+      "inputTokens": 1719,
+      "outputTokens": 45,
+      "latencyMs": 1709,
+      "replies": [
+        "{\"type\":\"price\",\"items\":[1110],\"state\":\"Johor\",\"district\":\"Johor Bahru\",\"places\":[],\"shopType\":null,\"from\":null,\"direction\":null,\"category\":null}"
+      ],
+      "question": "How much are eggs in JB?"
+    },
+    "Where is chicken cheapest in Shah Alam?": {
+      "plan": {
+        "type": "cheapest",
+        "items": [1],
+        "place": {
+          "state": "Selangor",
+          "district": "Petaling"
+        },
+        "places": [],
+        "shopType": null,
+        "from": null,
+        "direction": "up",
+        "category": null
+      },
+      "fixes": [],
+      "errors": [],
+      "model": {
+        "key": "gemma-4",
+        "id": "@cf/google/gemma-4-26b-a4b-it",
+        "label": "Gemma 4 26B"
+      },
+      "promptVersion": "2026-11-28.4",
+      "plannedAt": "2026-11-30T04:27:34.366Z",
+      "attempts": 1,
+      "neurons": 17.936,
+      "inputTokens": 1850,
+      "outputTokens": 41,
+      "latencyMs": 1315,
+      "replies": [
+        "{\"type\":\"cheapest\",\"items\":[1],\"state\":\"Selangor\",\"district\":\"Petaling\",\"places\":[],\"shopType\":null,\"from\":null,\"direction\":null,\"category\":null}"
+      ],
+      "question": "Where is chicken cheapest in Shah Alam?"
+    },
+    "Which vegetables got dearer this year?": {
+      "plan": {
+        "type": "changes",
+        "items": [],
+        "place": {
+          "state": null,
+          "district": null
+        },
+        "places": [],
+        "shopType": null,
+        "from": "2026-01",
+        "direction": "up",
+        "category": "SAYUR-SAYURAN"
+      },
+      "fixes": [],
+      "errors": [],
+      "model": {
+        "key": "gemma-4",
+        "id": "@cf/google/gemma-4-26b-a4b-it",
+        "label": "Gemma 4 26B"
+      },
+      "promptVersion": "2026-11-28.4",
+      "plannedAt": "2026-11-30T04:27:35.707Z",
+      "attempts": 1,
+      "neurons": 23.091,
+      "inputTokens": 2408,
+      "outputTokens": 44,
+      "latencyMs": 1244,
+      "replies": [
+        "{\"type\":\"changes\",\"items\":[],\"state\":null,\"district\":null,\"places\":[],\"shopType\":null,\"from\":\"2026-01\",\"direction\":\"up\",\"category\":\"Vegetables\"}"
+      ],
+      "question": "Which vegetables got dearer this year?"
+    },
+    "Which state has the cheapest chicken?": {
+      "plan": {
+        "type": "places",
+        "items": [1],
+        "place": {
+          "state": null,
+          "district": null
+        },
+        "places": [],
+        "shopType": null,
+        "from": null,
+        "direction": "up",
+        "category": null
+      },
+      "fixes": [],
+      "errors": [],
+      "model": {
+        "key": "gemma-4",
+        "id": "@cf/google/gemma-4-26b-a4b-it",
+        "label": "Gemma 4 26B"
+      },
+      "promptVersion": "2026-11-28.4",
+      "plannedAt": "2026-11-30T04:27:36.968Z",
+      "attempts": 1,
+      "neurons": 23.173,
+      "inputTokens": 2435,
+      "outputTokens": 38,
+      "latencyMs": 1156,
+      "replies": [
+        "{\"type\":\"places\",\"items\":[1],\"state\":null,\"district\":null,\"places\":[],\"shopType\":null,\"from\":null,\"direction\":null,\"category\":null}"
+      ],
+      "question": "Which state has the cheapest chicken?"
+    },
+    "Is chicken cheaper at the wet market or the supermarket in Ipoh?": {
+      "plan": {
+        "type": "shop_types",
+        "items": [1],
+        "place": {
+          "state": "Perak",
+          "district": "Kinta"
+        },
+        "places": [],
+        "shopType": null,
+        "from": null,
+        "direction": "up",
+        "category": null
+      },
+      "fixes": [],
+      "errors": [],
+      "model": {
+        "key": "gemma-4",
+        "id": "@cf/google/gemma-4-26b-a4b-it",
+        "label": "Gemma 4 26B"
+      },
+      "promptVersion": "2026-11-28.4",
+      "plannedAt": "2026-11-30T04:27:38.139Z",
+      "attempts": 1,
+      "neurons": 18.027,
+      "inputTokens": 1857,
+      "outputTokens": 42,
+      "latencyMs": 1794,
+      "replies": [
+        "{\"type\":\"shop_types\",\"items\":[1],\"state\":\"Perak\",\"district\":\"Kinta\",\"places\":[],\"shopType\":null,\"from\":null,\"direction\":null,\"category\":null}"
+      ],
+      "question": "Is chicken cheaper at the wet market or the supermarket in Ipoh?"
+    },
+    "harga gula di Kuching": {
+      "plan": {
+        "type": "price",
+        "items": [1589, 1590, 1588, 1587],
+        "place": {
+          "state": "Sarawak",
+          "district": "Kuching"
+        },
+        "places": [],
+        "shopType": null,
+        "from": null,
+        "direction": "up",
+        "category": null
+      },
+      "fixes": ["Ignored the category, which only \"changes\" questions use."],
+      "errors": [],
+      "model": {
+        "key": "gemma-4",
+        "id": "@cf/google/gemma-4-26b-a4b-it",
+        "label": "Gemma 4 26B"
+      },
+      "promptVersion": "2026-11-28.4",
+      "plannedAt": "2026-11-30T04:27:39.960Z",
+      "attempts": 1,
+      "neurons": 16.327,
+      "inputTokens": 1622,
+      "outputTokens": 58,
+      "latencyMs": 1441,
+      "replies": [
+        "{\"type\":\"price\",\"items\":[1589,1590,1588,1587],\"state\":\"Sarawak\",\"district\":\"Kuching\",\"places\":[],\"shopType\":null,\"from\":null,\"direction\":null,\"category\":\"Sugar\"}"
+      ],
+      "question": "harga gula di Kuching"
+    }
+  }
+}
