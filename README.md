@@ -9,6 +9,10 @@ numbers from PriceCatcher, the government's survey of everyday prices in about 2
 - "Is chicken cheaper at the wet market or the supermarket in Ipoh?"
 - "harga gula di Kuching"
 
+**Try it: https://ask-the-shelf.doctorwilddoctorwild.workers.dev**
+
+![Ask the Shelf answering “How much are eggs in JB?”: a typical price of RM 13.50 for 30 grade B eggs in Johor Bahru, with a price chart](docs/images/answer.jpg)
+
 ## How it works
 
 The model never writes a number. It reads the question and writes a small plan; code does the
